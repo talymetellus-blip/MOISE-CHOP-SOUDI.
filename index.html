@@ -179,7 +179,37 @@ function addJob(){let worker=$('jobWorker').value,type=$('jobType').value.trim()
 function addPayment(){let worker=$('payWorker').value,amount=Number($('payAmount').value);if(!worker||amount<=0)return alert('Sélectionnez un ouvrier et saisissez un montant valide.');db.payments.unshift({id:Date.now(),worker,amount,date:$('payDate').value,method:$('payMethod').value,note:$('payNote').value.trim()});$('payAmount').value='';$('payNote').value='';save()}
 function sendMessage(){let name=$('chatName').value.trim(),text=$('chatText').value.trim();if(!name||!text)return alert('Saisissez votre nom et votre message.');db.messages.push({id:Date.now(),name,role:'Propriétaire',text,at:new Date().toLocaleString('ht-HT')});$('chatText').value='';save()}
 let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceBlob=null,voiceStartedAt=0,voiceDuration=0;
-async function loadVoiceRecipients(){const sel=$('voiceRecipient');if(!sel)return;const {data,error}=await supabaseClient.from('profiles').select('id,full_name,role,status').eq('status','approved').neq('id',(await supabaseClient.auth.getUser()).data.user.id).order('full_name');if(error){sel.innerHTML='<option value="">Pa kapab chaje manm yo</option>';console.error(error);return;}sel.innerHTML='<option value="">Chwazi moun k ap resevwa a</option>'+(data||[]).map(x=>`<option value="${x.id}">${esc(x.full_name||x.role||'Manm')} — ${esc(x.role||'')}</option>`).join('');}
+async function loadVoiceRecipients(){
+  const sel = $('voiceRecipient');
+  if(!sel) return;
+
+  const userResult = await supabaseClient.auth.getUser();
+  const user = userResult.data.user;
+
+  if(!user){
+    sel.innerHTML='<option value="">Rekonekte pou kontinye</option>';
+    return;
+  }
+
+  const {data,error} = await supabaseClient
+    .from('profiles')
+    .select('id,full_name,role,status')
+    .eq('status','approved')
+    .neq('id',user.id)
+    .order('full_name');
+
+  if(error){
+    console.error('Erreur destinataires:',error);
+    sel.innerHTML='<option value="">Pa kapab chaje manm yo</option>';
+    return;
+  }
+
+  sel.innerHTML =
+    '<option value="">Chwazi moun k ap resevwa a</option>' +
+    (data || []).map(x =>
+      `<option value="${x.id}">${esc(x.full_name || x.role || 'Manm')} — ${esc(x.role || '')}</option>`
+    ).join('');
+ } const sel=$('voiceRecipient');if(!sel)return;const {data,error}=await supabaseClient.from('profiles').select('id,full_name,role,status').eq('status','approved').neq('id',(await supabaseClient.auth.getUser()).data.user.id).order('full_name');if(error){sel.innerHTML='<option value="">Pa kapab chaje manm yo</option>';console.error(error);return;}sel.innerHTML='<option value="">Chwazi moun k ap resevwa a</option>'+(data||[]).map(x=>`<option value="${x.id}">${esc(x.full_name||x.role||'Manm')} — ${esc(x.role||'')}</option>`).join('');}
 async function startVoiceRecording(){try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Navigatè sa a pa sipòte anrejistreman odyo.');voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});let types=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'];let mime=types.find(t=>MediaRecorder.isTypeSupported(t));voiceRecorder=new MediaRecorder(voiceStream,mime?{mimeType:mime}:undefined);voiceChunks=[];voiceBlob=null;voiceRecorder.ondataavailable=e=>{if(e.data.size)voiceChunks.push(e.data)};voiceRecorder.onstop=()=>{voiceBlob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'});voiceDuration=Math.max(1,Math.round((Date.now()-voiceStartedAt)/1000));$('voicePreview').src=URL.createObjectURL(voiceBlob);$('voicePreview').hidden=false;$('sendVoiceBtn').disabled=false;$('voiceStatus').textContent=`Mesaj pare. Dire: ${voiceDuration} segonn. Koute li anvan ou voye l.`;if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;};voiceStartedAt=Date.now();voiceRecorder.start();$('recordVoiceBtn').disabled=true;$('stopVoiceBtn').disabled=false;$('sendVoiceBtn').disabled=true;$('voiceStatus').textContent='Anrejistreman an ap fèt...';}catch(e){alert('Pa kapab itilize mikwofòn nan: '+e.message+' Verifye pèmisyon mikwofòn lan epi itilize HTTPS.');}}
 function stopVoiceRecording(){if(voiceRecorder&&voiceRecorder.state==='recording'){voiceRecorder.stop();$('recordVoiceBtn').disabled=false;$('stopVoiceBtn').disabled=true;}}
 async function sendVoiceMessage(){if(!voiceBlob)return alert('Anrejistre yon mesaj vokal anvan.');const recipient=$('voiceRecipient').value;if(!recipient)return alert('Chwazi moun k ap resevwa mesaj la.');const userResult=await supabaseClient.auth.getUser();const user=userResult.data.user;if(!user)return alert('Sesyon an fini. Rekonekte w.');const ext=voiceBlob.type.includes('mp4')?'m4a':voiceBlob.type.includes('ogg')?'ogg':'webm';const path=`${user.id}/${crypto.randomUUID()}.${ext}`;$('sendVoiceBtn').disabled=true;$('voiceStatus').textContent='Voye mesaj vokal la ap fèt...';try{const {error:upErr}=await supabaseClient.storage.from('voice-messages').upload(path,voiceBlob,{contentType:voiceBlob.type,upsert:false});if(upErr)throw upErr;const {error:dbErr}=await supabaseClient.from('messages').insert({sender_id:user.id,recipient_id:recipient,body:'Mesaj vokal',audio_path:path,audio_mime_type:voiceBlob.type,audio_duration:voiceDuration});if(dbErr){await supabaseClient.storage.from('voice-messages').remove([path]);throw dbErr;}voiceBlob=null;$('voicePreview').hidden=true;$('voicePreview').removeAttribute('src');$('voiceStatus').textContent='Mesaj vokal la voye avèk siksè.';await loadRemoteVoiceMessages();}catch(e){console.error(e);$('voiceStatus').textContent='Erè pandan voye mesaj la.';alert('Mesaj vokal la pa voye: '+(e.message||'Erè Supabase'));}finally{$('sendVoiceBtn').disabled=!voiceBlob;}}
