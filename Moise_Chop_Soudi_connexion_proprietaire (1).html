@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123c2d">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<title>Maître d’Atelier — Gestion d’atelier de soudure</title>
+<style>
+:root{--green:#071b35;--green2:#0b3b78;--gold:#ffb000;--cream:#f2f5fa;--ink:#10213b;--muted:#65748a;--line:#dbe3ee;--white:#fff;--red:#b83a3a}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--green);color:white;padding:18px 16px 16px;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px #0002}
+.head{max-width:900px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:20px;font-weight:850;letter-spacing:.4px}.sub{font-size:12px;color:#e4dfce;margin-top:3px}
+.pill{border:1px solid #ffffff55;border-radius:30px;padding:7px 10px;font-size:11px;color:#f5e8bd}
+main{max-width:900px;margin:0 auto;padding:16px 14px 92px}
+nav{display:flex;gap:7px;overflow:auto;padding:10px 0 14px;scrollbar-width:none}nav button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--green);padding:10px 13px;border-radius:22px;font-weight:700}nav button.active{background:var(--green2);color:white;border-color:var(--green2)}
+h1{font-size:23px;margin:6px 0 4px}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 3px 12px #193c2b08}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:13px}.stat b{font-size:23px;display:block;color:var(--green)}.stat span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px}input,select,textarea{width:100%;border:1px solid #d6ded7;border-radius:10px;padding:11px;font:inherit;background:white;color:var(--ink)}textarea{min-height:76px;resize:vertical}
+button{cursor:pointer;font:inherit}.add-toggle{background:#fff7df;color:#684600;border:1px solid #f0d58a;border-radius:10px;padding:9px 12px;font-weight:800;margin:0;white-space:nowrap}.form-content.hidden{display:none!important}.primary{background:var(--green2);color:white;border:0;border-radius:10px;padding:11px 14px;font-weight:750;margin-top:10px}.secondary{background:#edf3ee;color:var(--green);border:1px solid #d9e5dc;border-radius:10px;padding:9px 12px;font-weight:700}.danger{background:#fff0f0;color:var(--red);border:1px solid #f0d0d0;border-radius:9px;padding:7px 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.item{border-top:1px solid var(--line);padding:12px 0}.item:first-child{border-top:0}.tag{font-size:11px;background:#edf3ee;color:var(--green);border-radius:20px;padding:4px 8px;display:inline-block}
+.hidden{display:none!important}.empty{color:var(--muted);font-size:13px;padding:12px 0}
+.chatbox{height:300px;overflow:auto;background:#f5f7f4;border:1px solid var(--line);border-radius:12px;padding:10px}
+.msg{max-width:88%;background:white;border:1px solid var(--line);padding:9px 11px;border-radius:12px;margin:8px 0;overflow-wrap:anywhere}
+.msg.mine{margin-left:auto;background:#e5f1e8;border-color:#d2e5d7}.msg small{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}
+.chatform{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:8px}.chatform button{margin:0}
+.voice-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.voice-controls button{margin:0}.voice-status{font-size:12px;color:var(--muted);margin-top:7px}.voice-audio{width:100%;margin-top:8px}
+.signature{border:1px dashed #9aa99d;border-radius:10px;background:#fbfcfa;padding:10px;margin-top:8px}
+canvas{width:100%;height:125px;border:1px solid #d6ded7;border-radius:9px;background:white;touch-action:none}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
+.auth-screen{min-height:100vh;display:none;align-items:center;justify-content:center;padding:22px;background:linear-gradient(145deg,#071b35,#0b3b78)}
+.auth-card{width:100%;max-width:420px;background:#fff;border-radius:18px;padding:22px;box-shadow:0 15px 45px #0004}
+.auth-card h1{margin-top:0;color:#071b35}.auth-card .primary{width:100%}.auth-error{color:#b83a3a;font-size:13px;min-height:20px;margin-top:8px}
+.auth-locked header,.auth-locked main,.auth-locked footer{display:none!important}
+.auth-locked .auth-screen{display:flex}
+.logout-btn{border:1px solid #ffffff66;background:transparent;color:#fff;border-radius:9px;padding:7px 10px;font-size:12px}
+.auth-user{font-size:11px;color:#f5e8bd;margin-top:5px}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body class="auth-locked">
+<section class="auth-screen" id="authScreen">
+ <div class="auth-card">
+  <div class="brand" style="color:#0b3b78">MOÏSE CHOP SOUDI</div>
+  <h1>Connexion du propriétaire</h1>
+  <p class="muted">Connectez-vous avec le compte Gmail autorisé du maître de l’atelier.</p>
+  <form id="loginForm">
+   <label>Adresse Gmail</label><input id="loginEmail" type="email" autocomplete="username" value="moiseshopsoudi@gmail.com" required>
+   <label>Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+   <button class="primary" id="loginButton" type="submit">Se connecter</button>
+  </form>
+  <div class="auth-error" id="authError" role="alert"></div>
+  <p class="muted">L’accès est réservé au compte propriétaire approuvé.</p>
+ </div>
+</section>
+<header><div class="head"><div><div class="brand" style="display:flex;align-items:center;gap:10px">
+<svg width="42" height="42" viewBox="0 0 64 64" role="img" aria-label="Logo Moïse Chop Soudi">
+ <path d="M32 3 39 10 49 8 52 18 61 24 56 33 59 44 48 48 43 59 32 55 21 60 16 50 5 46 9 35 3 26 13 19 14 9 25 11Z" fill="#ffb000"/>
+ <path d="M18 23 Q31 13 45 23 L42 39 Q32 49 21 39Z" fill="#0b3b78" stroke="#fff" stroke-width="2"/>
+ <path d="M22 27 41 27 38 36 25 36Z" fill="#69c8ff"/>
+ <path d="M44 39 54 47 48 48 54 55 43 50 39 44Z" fill="#ffb000"/>
+ <path d="M12 48 23 44 32 48 27 54 15 54Z" fill="#fff"/>
+</svg><span>MOÏSE CHOP SOUDI</span></div><div class="sub">Gestion de l’atelier, du matériel et des ouvriers · Travail bien fait, ensemble.</div></div><div style="text-align:right"><button class="logout-btn" id="logoutButton" type="button">Déconnexion</button><div class="auth-user" id="signedInEmail"></div><div class="pill">DONNÉES LOCALES SUR CET APPAREIL</div></div></div></header>
+<main>
+<nav id="nav">
+<button class="active" data-page="home">Accueil</button><button data-page="materials">Matériel</button><button data-page="workers">Ouvriers</button><button data-page="attendance">Présences</button><button data-page="jobs">Travaux</button><button data-page="pay">Salaires</button><button data-page="chat">Messages</button>
+</nav>
+<section id="home" class="page">
+<h1>Bonjour, Maître de l’atelier 👋</h1><p class="muted">Toutes les activités de l’atelier au même endroit.</p>
+<div class="stats"><div class="stat"><b id="sWorkers">0</b><span>Ouvriers enregistrés</span></div><div class="stat"><b id="sMaterials">0</b><span>Types de matériel</span></div><div class="stat"><b id="sJobs">0</b><span>Travaux enregistrés</span></div><div class="stat"><b id="sMessages">0</b><span>Messages</span></div></div>
+<div class="panel"><h2>Ce que l’application vous permet de faire</h2><p class="muted">Enregistrer le matériel, suivre les présences, décrire les travaux quotidiens, calculer les salaires et communiquer avec le chef d’atelier et les ouvriers.</p><span class="tag">Les données restent sur ce téléphone</span></div>
+<div class="panel"><h2>Dernières activités</h2><div id="recent" class="empty">Aucune activité pour le moment.</div></div>
+</section>
+<section id="materials" class="page hidden">
+<h1>Matériel de soudure</h1><p class="muted">Suivez les entrées, les sorties et les quantités restantes.</p>
+<div class="panel"><div class="row"><h2>Ajouter du matériel</h2><button type="button" class="add-toggle" onclick="toggleForm('materialForm',this)">＋ Ajouter</button></div><div id="materialForm" class="form-content hidden"><label>Nom du matériel</label><input id="matName" placeholder="Ex. : Électrodes de soudure 6013"><div class="grid"><div><label>Quantité</label><input id="matQty" type="number" min="0" step="0.01" placeholder="0"></div><div><label>Unité</label><select id="matUnit"><option>pièce</option><option>kg</option><option>boîte</option><option>pied</option><option>sac</option><option>autre</option></select></div></div><label>Prix unitaire (HTG)</label><input id="matPrice" type="number" min="0" placeholder="0"><button class="primary" onclick="addMaterial()">Enregistrer le matériel</button></div></div>
+<div class="panel"><h2>Liste du matériel</h2><div id="materialList" class="empty">Aucun matériel.</div></div>
+</section>
+<section id="workers" class="page hidden">
+<h1>Les ouvriers</h1><div class="panel"><div class="row"><h2>Ajouter un ouvrier</h2><button type="button" class="add-toggle" onclick="toggleForm('workerForm',this)">＋ Ajouter</button></div><div id="workerForm" class="form-content hidden"><label>Nom complet</label><input id="workerName" placeholder="Nom de l’ouvrier"><label>Numéro de téléphone (facultatif)</label><input id="workerPhone" type="tel" placeholder="+509..."><label>Fonction / métier</label><input id="workerRole" placeholder="Soudeur, forgeron, apprenti..."><button class="primary" onclick="addWorker()">Enregistrer l’ouvrier</button></div></div>
+<div class="panel"><h2>Liste des ouvriers</h2><div id="workerList" class="empty">Aucun ouvrier.</div></div>
+</section>
+<section id="attendance" class="page hidden">
+<h1>Présences quotidiennes</h1><div class="panel"><div class="row"><h2>Enregistrer une présence</h2><button type="button" class="add-toggle" onclick="toggleForm('attendanceForm',this)">＋ Ajouter</button></div><div id="attendanceForm" class="form-content hidden"><label>Ouvriers</label><select id="attWorker"></select><div class="grid"><div><label>Date</label><input id="attDate" type="date"></div><div><label>Statut</label><select id="attStatus"><option>Présent</option><option>En retard</option><option>Absent</option><option>Congé</option></select></div></div><div class="grid"><div><label>Heure d’arrivée</label><input id="attIn" type="time"></div><div><label>Heure de départ</label><input id="attOut" type="time"></div></div><label>Remak</label><input id="attNote" placeholder="Remarque (facultatif)"><button class="primary" onclick="addAttendance()">Enregistrer la présence</button></div></div>
+<div class="panel"><h2>Registre des présences</h2><div id="attendanceList" class="empty">Aucune présence.</div></div>
+</section>
+<section id="jobs" class="page hidden">
+<h1>Travaux quotidiens</h1><div class="panel"><div class="row"><h2>Rapport de travail</h2><button type="button" class="add-toggle" onclick="toggleForm('jobForm',this)">＋ Ajouter</button></div><div id="jobForm" class="form-content hidden"><label>Ouvriers</label><select id="jobWorker"></select><label>Type de travail</label><input id="jobType" placeholder="Ex. : Fabrication d’un portail en fer"><label>Lieu du travail</label><input id="jobPlace" placeholder="Ex. : Delmas 33, chez le client"><label>Date</label><input id="jobDate" type="date"><label>Détails du travail</label><textarea id="jobDetails" placeholder="Décrivez le travail effectué par l’ouvrier..."></textarea><label>Montant du travail / salaire (HTG)</label><input id="jobAmount" type="number" min="0" placeholder="0"><button class="primary" onclick="addJob()">Enregistrer le travail</button></div></div>
+<div class="panel"><h2>Travaux enregistrés</h2><div id="jobList" class="empty">Aucun travail.</div></div>
+</section>
+<section id="pay" class="page hidden">
+<h1>Salaires et paiements</h1><div class="panel"><div class="row"><h2>Enregistrer un paiement</h2><button type="button" class="add-toggle" onclick="toggleForm('paymentForm',this)">＋ Ajouter</button></div><div id="paymentForm" class="form-content hidden"><label>Ouvriers</label><select id="payWorker"></select><div class="grid"><div><label>Montant payé (HTG)</label><input id="payAmount" type="number" min="0" placeholder="0"></div><div><label>Date peman</label><input id="payDate" type="date"></div></div><label>Mode de paiement</label><select id="payMethod"><option>Espèces</option><option>MonCash</option><option>NatCash</option><option>Virement</option><option>Autre</option></select><label>Remak</label><input id="payNote" placeholder="Numéro de reçu ou remarque"><button class="primary" onclick="addPayment()">Enregistrer le paiement</button></div></div>
+<div class="panel"><h2>Résumé par ouvrier</h2><div id="payList" class="empty">Pa gen peman.</div></div></section>
+<section id="chat" class="page hidden">
+<h1>Communication</h1><p class="muted">Le propriétaire de l’atelier, le chef d’atelier et les ouvriers peuvent échanger dans le même espace de messages local.</p>
+<div class="panel"><div class="chatbox" id="chatMessages"><div class="empty">Pa gen mesaj. Kòmanse konvèsasyon an.</div></div>
+<div class="row" style="margin-top:12px"><h2>Nouveau message</h2><button type="button" class="add-toggle" onclick="toggleForm('messageForm',this)">＋ Ajouter</button></div>
+<div id="messageForm" class="form-content hidden"><label>Nom de l’expéditeur</label><input id="chatName" placeholder="Ex. : Moïse" value="Moïse Soudi"><label>Destinataire</label><select id="voiceRecipient"><option value="">Chargement des membres...</option></select><label>Message écrit</label><div class="chatform"><input id="chatText" placeholder="Écrivez votre message..."><button class="primary" onclick="sendMessage()">Envoyer</button></div>
+<div class="voice-controls"><button class="primary" type="button" id="recordVoiceBtn" onclick="startVoiceRecording()">🎙️ Enregistrer la voix</button><button class="secondary" type="button" id="stopVoiceBtn" onclick="stopVoiceRecording()" disabled>■ Arrêter</button><button class="secondary" type="button" id="sendVoiceBtn" onclick="sendVoiceMessage()" disabled>➤ Envoyer la voix</button></div><div class="voice-status" id="voiceStatus">Ou sèvi ak mikwofòn telefòn ou pou anrejistre yon mesaj vokal.</div><audio id="voicePreview" class="voice-audio" controls hidden></audio></div>
+<p class="muted">Les messages vocaux sont enregistrés dans le stockage privé Supabase et envoyés au membre choisi. Autorisez l’accès au microphone lorsque le téléphone le demande. Utilisez l’application depuis une adresse HTTPS.</p></div>
+</section>
+<footer>© Moïse Chop Soudi — Organisation · Contrôle · Performance</footer>
+</main>
+<script>
+// Connexion sécurisée du propriétaire via Supabase Auth.
+const SUPABASE_URL = 'https://krjvfjsrqpejsvyhjstn.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Jac7jFMo0EaVYFT8cvaFQg_5sR6KYYy';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const authScreen = document.getElementById('authScreen');
+const authError = document.getElementById('authError');
+const loginForm = document.getElementById('loginForm');
+const loginButton = document.getElementById('loginButton');
+const logoutButton = document.getElementById('logoutButton');
+const signedInEmail = document.getElementById('signedInEmail');
+function showLogin(message='') {
+  document.body.classList.add('auth-locked');
+  authError.textContent = message;
+  signedInEmail.textContent = '';
+}
+async function verifyOwner(session) {
+  if (!session?.user) { showLogin(); return false; }
+  const { data: profile, error } = await supabaseClient
+    .from('profiles').select('role,status').eq('id', session.user.id).maybeSingle();
+  if (error || !profile || profile.role !== 'owner' || profile.status !== 'approved') {
+    await supabaseClient.auth.signOut();
+    showLogin('Kont sa a pa gen dwa mèt atelye a. Verifye wòl ak estati li nan Supabase.');
+    return false;
+  }
+  document.body.classList.remove('auth-locked');
+  authError.textContent = '';
+  setTimeout(()=>{loadVoiceRecipients();loadRemoteVoiceMessages();},0);
+  signedInEmail.textContent = session.user.email || '';
+  return true;
+}
+loginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  loginButton.disabled = true;
+  loginButton.textContent = 'Connexion...';
+  authError.textContent = '';
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) showLogin('Connexion impossible : vérifiez le Gmail, le mot de passe et Internet.');
+  else await verifyOwner(data.session);
+  loginButton.disabled = false;
+  loginButton.textContent = 'Se connecter';
+});
+logoutButton.addEventListener('click', async () => {
+  await supabaseClient.auth.signOut();
+  showLogin('Vous êtes déconnecté.');
+});
+supabaseClient.auth.getSession().then(async ({ data }) => {if(await verifyOwner(data.session)){loadVoiceRecipients();loadRemoteVoiceMessages();}});
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+  if (!session) showLogin();
+});
+
+const KEY='met_travay_la_demo_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"materials":[],"workers":[],"attendance":[],"jobs":[],"payments":[],"messages":[]}');
+const $=id=>document.getElementById(id);
+const today=new Date().toISOString().slice(0,10);
+['attDate','jobDate','payDate'].forEach(id=>$(id).value=today);
+function toggleForm(id,button){
+ const form=$(id);
+ const opening=form.classList.contains('hidden');
+ form.classList.toggle('hidden');
+ button.textContent=opening?'Fermer':'＋ Ajouter';
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function workerName(id){return db.workers.find(w=>w.id===id)?.name||'Ouvrier efase'}
+function options(id){$(id).innerHTML=db.workers.length?db.workers.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join(''):'<option value="">Ajouter un ouvrier an premye</option>'}
+function addMaterial(){let name=$('matName').value.trim(),qty=Number($('matQty').value);if(!name||qty<=0)return alert('Saisissez le nom du matériel et une quantité valide.');db.materials.push({id:Date.now(),name,qty,unit:$('matUnit').value,price:Number($('matPrice').value)||0});$('matName').value='';$('matQty').value='';$('matPrice').value='';save()}
+function addWorker(){let name=$('workerName').value.trim();if(!name)return alert('Saisissez le nom de l’ouvrier.');db.workers.push({id:String(Date.now()),name,phone:$('workerPhone').value.trim(),role:$('workerRole').value.trim()});['workerName','workerPhone','workerRole'].forEach(id=>$(id).value='');save()}
+function addAttendance(){let worker=$('attWorker').value;if(!worker)return alert('Ajouter un ouvrier an premye.');db.attendance.unshift({id:Date.now(),worker,date:$('attDate').value,status:$('attStatus').value,from:$('attIn').value,to:$('attOut').value,note:$('attNote').value.trim()});$('attNote').value='';save()}
+function addJob(){let worker=$('jobWorker').value,type=$('jobType').value.trim();if(!worker||!type)return alert('Sélectionnez un ouvrier et indiquez le type de travail.');db.jobs.unshift({id:Date.now(),worker,type,place:$('jobPlace').value.trim(),date:$('jobDate').value,details:$('jobDetails').value.trim(),amount:Number($('jobAmount').value)||0});['jobType','jobPlace','jobDetails','jobAmount'].forEach(id=>$(id).value='');save()}
+function addPayment(){let worker=$('payWorker').value,amount=Number($('payAmount').value);if(!worker||amount<=0)return alert('Sélectionnez un ouvrier et saisissez un montant valide.');db.payments.unshift({id:Date.now(),worker,amount,date:$('payDate').value,method:$('payMethod').value,note:$('payNote').value.trim()});$('payAmount').value='';$('payNote').value='';save()}
+function sendMessage(){let name=$('chatName').value.trim(),text=$('chatText').value.trim();if(!name||!text)return alert('Saisissez votre nom et votre message.');db.messages.push({id:Date.now(),name,role:'Propriétaire',text,at:new Date().toLocaleString('ht-HT')});$('chatText').value='';save()}
+let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceBlob=null,voiceStartedAt=0,voiceDuration=0;
+async function loadVoiceRecipients(){const sel=$('voiceRecipient');if(!sel)return;const {data,error}=await supabaseClient.from('profiles').select('id,full_name,role,status').eq('status','approved').neq('id',(await supabaseClient.auth.getUser()).data.user.id).order('full_name');if(error){sel.innerHTML='<option value="">Pa kapab chaje manm yo</option>';console.error(error);return;}sel.innerHTML='<option value="">Chwazi moun k ap resevwa a</option>'+(data||[]).map(x=>`<option value="${x.id}">${esc(x.full_name||x.role||'Manm')} — ${esc(x.role||'')}</option>`).join('');}
+async function startVoiceRecording(){try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Navigatè sa a pa sipòte anrejistreman odyo.');voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});let types=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'];let mime=types.find(t=>MediaRecorder.isTypeSupported(t));voiceRecorder=new MediaRecorder(voiceStream,mime?{mimeType:mime}:undefined);voiceChunks=[];voiceBlob=null;voiceRecorder.ondataavailable=e=>{if(e.data.size)voiceChunks.push(e.data)};voiceRecorder.onstop=()=>{voiceBlob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'});voiceDuration=Math.max(1,Math.round((Date.now()-voiceStartedAt)/1000));$('voicePreview').src=URL.createObjectURL(voiceBlob);$('voicePreview').hidden=false;$('sendVoiceBtn').disabled=false;$('voiceStatus').textContent=`Mesaj pare. Dire: ${voiceDuration} segonn. Koute li anvan ou voye l.`;if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;};voiceStartedAt=Date.now();voiceRecorder.start();$('recordVoiceBtn').disabled=true;$('stopVoiceBtn').disabled=false;$('sendVoiceBtn').disabled=true;$('voiceStatus').textContent='Anrejistreman an ap fèt...';}catch(e){alert('Pa kapab itilize mikwofòn nan: '+e.message+' Verifye pèmisyon mikwofòn lan epi itilize HTTPS.');}}
+function stopVoiceRecording(){if(voiceRecorder&&voiceRecorder.state==='recording'){voiceRecorder.stop();$('recordVoiceBtn').disabled=false;$('stopVoiceBtn').disabled=true;}}
+async function sendVoiceMessage(){if(!voiceBlob)return alert('Anrejistre yon mesaj vokal anvan.');const recipient=$('voiceRecipient').value;if(!recipient)return alert('Chwazi moun k ap resevwa mesaj la.');const userResult=await supabaseClient.auth.getUser();const user=userResult.data.user;if(!user)return alert('Sesyon an fini. Rekonekte w.');const ext=voiceBlob.type.includes('mp4')?'m4a':voiceBlob.type.includes('ogg')?'ogg':'webm';const path=`${user.id}/${crypto.randomUUID()}.${ext}`;$('sendVoiceBtn').disabled=true;$('voiceStatus').textContent='Voye mesaj vokal la ap fèt...';try{const {error:upErr}=await supabaseClient.storage.from('voice-messages').upload(path,voiceBlob,{contentType:voiceBlob.type,upsert:false});if(upErr)throw upErr;const {error:dbErr}=await supabaseClient.from('messages').insert({sender_id:user.id,recipient_id:recipient,body:'Mesaj vokal',audio_path:path,audio_mime_type:voiceBlob.type,audio_duration:voiceDuration});if(dbErr){await supabaseClient.storage.from('voice-messages').remove([path]);throw dbErr;}voiceBlob=null;$('voicePreview').hidden=true;$('voicePreview').removeAttribute('src');$('voiceStatus').textContent='Mesaj vokal la voye avèk siksè.';await loadRemoteVoiceMessages();}catch(e){console.error(e);$('voiceStatus').textContent='Erè pandan voye mesaj la.';alert('Mesaj vokal la pa voye: '+(e.message||'Erè Supabase'));}finally{$('sendVoiceBtn').disabled=!voiceBlob;}}
+async function loadRemoteVoiceMessages(){const box=$('chatMessages');const {data,error}=await supabaseClient.from('messages').select('id,sender_id,recipient_id,body,created_at,audio_path,audio_mime_type,audio_duration').order('created_at',{ascending:true}).limit(100);if(error){console.error('Messages:',error);return;}if(!data?.length)return;let html='';for(const m of data){let url=null;if(m.audio_path){const signed=await supabaseClient.storage.from('voice-messages').createSignedUrl(m.audio_path,3600);if(!signed.error)url=signed.data.signedUrl;}html+=`<div class="msg"><small>${m.sender_id===((await supabaseClient.auth.getUser()).data.user?.id)?'Ou':'Manm'} · ${new Date(m.created_at).toLocaleString('fr-FR')}</small>${esc(m.body||'')} ${m.audio_duration?`<span class="muted">· ${m.audio_duration}s</span>`:''}${url?`<audio class="voice-audio" controls preload="none" src="${url}"></audio>`:'<div class="muted">Odyo pa disponib oswa aksè a pa otorize.</div>'}</div>`;}box.innerHTML=html;box.scrollTop=box.scrollHeight;}
+function removeItem(group,id){if(!confirm('Voulez-vous supprimer cet élément ?'))return;db[group]=db[group].filter(x=>String(x.id)!==String(id));save()}
+function render(){
+$('sWorkers').textContent=db.workers.length;$('sMaterials').textContent=db.materials.length;$('sJobs').textContent=db.jobs.length;$('sMessages').textContent=db.messages.length;
+['attWorker','jobWorker','payWorker'].forEach(options);
+$('materialList').innerHTML=db.materials.length?db.materials.map(x=>`<div class="item row"><div><b>${esc(x.name)}</b><div class="muted">${x.qty} ${esc(x.unit)} · ${x.price.toLocaleString()} HTG / inite</div></div><button class="danger" onclick="removeItem('materials',${x.id})">Efase</button></div>`).join(''):'<div class="empty">Aucun matériel.</div>';
+$('workerList').innerHTML=db.workers.length?db.workers.map(x=>`<div class="item row"><div><b>${esc(x.name)}</b><div class="muted">${esc(x.role)} · ${esc(x.phone)}</div></div><button class="danger" onclick="removeItem('workers','${x.id}')">Efase</button></div>`).join(''):'<div class="empty">Aucun ouvrier.</div>';
+$('attendanceList').innerHTML=db.attendance.length?db.attendance.map(x=>`<div class="item"><div class="row"><b>${esc(workerName(x.worker))}</b><span class="tag">${esc(x.status)}</span></div><div class="muted">${esc(x.date)} · Arrivée : ${esc(x.from||'—')} · Départ : ${esc(x.to||'—')}</div><div>${esc(x.note)}</div></div>`).join(''):'<div class="empty">Aucune présence.</div>';
+$('jobList').innerHTML=db.jobs.length?db.jobs.map(x=>`<div class="item"><div class="row"><b>${esc(x.type)}</b><span class="tag">${x.amount.toLocaleString()} HTG</span></div><div class="muted">${esc(workerName(x.worker))} · ${esc(x.date)} · ${esc(x.place)}</div><div>${esc(x.details)}</div></div>`).join(''):'<div class="empty">Aucun travail.</div>';
+$('payList').innerHTML=db.workers.length?db.workers.map(w=>{let due=db.jobs.filter(j=>j.worker===w.id).reduce((a,j)=>a+j.amount,0),paid=db.payments.filter(p=>p.worker===w.id).reduce((a,p)=>a+p.amount,0);return `<div class="item"><b>${esc(w.name)}</b><div class="muted">Salaire / travaux enregistrés : ${due.toLocaleString()} HTG · Payé : ${paid.toLocaleString()} HTG</div><b>Reste à payer : ${Math.max(0,due-paid).toLocaleString()} HTG</b></div>`}).join(''):'<div class="empty">Ajoutez des ouvriers pour afficher le récapitulatif des salaires.</div>';
+$('chatMessages').innerHTML=db.messages.length?db.messages.map(m=>`<div class="msg"><small>${esc(m.name)} · ${esc(m.role)} · ${esc(m.at)}</small>${esc(m.text)}</div>`).join(''):'<div class="empty">Pa gen mesaj. Kòmanse konvèsasyon an.</div>';
+$('chatMessages').scrollTop=$('chatMessages').scrollHeight;
+let recent=[];if(db.jobs[0])recent.push('Travail : '+db.jobs[0].type);if(db.attendance[0])recent.push('Présence : '+workerName(db.attendance[0].worker));if(db.messages.at(-1))recent.push('Messages: '+db.messages.at(-1).text);$('recent').innerHTML=recent.length?recent.map(esc).join('<br>'):'Aucune activité pour le moment.';
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));$(b.dataset.page).classList.remove('hidden');window.scrollTo(0,0)}));
+$('chatText').addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage()});
+setInterval(()=>{if(!document.body.classList.contains('auth-locked')&&!document.getElementById('chat').classList.contains('hidden'))loadRemoteVoiceMessages();},15000);
+render();
+</script>
+</body>
+</html>
